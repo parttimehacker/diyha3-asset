@@ -26,12 +26,13 @@ sudo python3 admin.py --mq <MQTT_BROKER> --location <LOCATION>
 - <LOCATIONR> is the room where the server is located 
 - Host names or IP address can be used.
 ### Raspbian systemd Service
-First edit the **admin systemd service** and replace the MQTT broker and web server values with their host names or IP addresse. A systemd install script will move files and enable the applicaiton via **systemctl** commands.
-- Run the script and provide the application name **admin** to setup systemd (the script uses a file name argument to create the service). 
+First edit the **asset systemd service** and replace the MQTT broker and web server values with their host names or IP addresse. A systemd install script will move files and enable the applicaiton via **systemctl** commands.
+- Run the script and provide the application name **asset** to setup systemd (the script uses a file name argument to create the service). 
 ```
 vi asset.service
  ```
 Change the MQTT broker name and enter the location topic, then install the service
+ ```
 ./systemd_script.sh asset
 ```
 This script also adds four aliases to the **.bash_aliases** in your home directory for convenience.
