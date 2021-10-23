@@ -31,9 +31,10 @@ import paho.mqtt.client as mqtt
 
 from pkg_classes.testmodel import TestModel
 from pkg_classes.topicmodel import TopicModel
-from pkg_classes.whocontroller import WhoController
+from pkg_classes.whoview import WhoView
 from pkg_classes.configmodel import ConfigModel
 from pkg_classes.statusmodel import StatusModel
+from pkg_classes.djangomodel import DjangoModel
 
 # Start logging and enable imported classes to log appropriately.
 
@@ -46,6 +47,11 @@ LOGGER.info('Application started')
 
 CONFIG = ConfigModel(LOGGING_FILE)
 
+# setup web server updates
+
+DJANGO = DjangoModel(LOGGING_FILE)
+DJANGO.set_django_urls(CONFIG.get_django_api_url())
+
 # Location is used to create the switch topics
 
 TOPIC = TopicModel()  # Location MQTT topic
@@ -53,7 +59,7 @@ TOPIC.set(CONFIG.get_location())
 
 # Set up who message handler from MQTT broker and wait for client.
 
-WHO = WhoController(LOGGING_FILE)
+WHO = WhoView(LOGGING_FILE, DJANGO)
 
 # process diy/system/test development messages
 
@@ -127,8 +133,12 @@ if __name__ == '__main__':
     time.sleep(2) # let MQTT stuff initialize
 
     # initialize status monitoring
+   
+    STATUS = StatusModel(CLIENT, DJANGO)
+    WHO.set_client(CLIENT)
+    
+    time.sleep(2.0)
 
-    STATUS = StatusModel(CLIENT)
     STATUS.start()
 
     # Loop forever waiting for motion

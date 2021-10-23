@@ -34,9 +34,10 @@ from gpiozero import CPUTemperature
 class StatusModel:
     """ Collect CPU and OS metrics. Publish and log the information every 15 minutes. """
 
-    def __init__(self, client):
+    def __init__(self, client, django):
         ''' Setup MQTT topics and initialize data elements '''
         self.client = client
+        self.django = django
         self.host = socket.gethostname()
         self.cpu_topic = "diy/" + self.host + "/cpu"
         self.celsius_topic = "diy/" + self.host + "/cpucelsius"
@@ -48,6 +49,10 @@ class StatusModel:
         self.celsius_accumulator = 0.0
         self.disk_free_accumulator = 0.0
         self.iterations = 0.0
+        
+    def get_server_name(self,):
+        ''' return local host name'''
+        return self.host
 
     def collect_data(self, ):
         ''' collect one sample of data '''
@@ -61,18 +66,23 @@ class StatusModel:
 
     def publish_averages(self, ):
         ''' publish cpu temperature and free disk to MQTT '''
+        dict = {"name": self.host}
         if self.iterations > 0:
             cpu = self.cpu_accumulator / self.iterations
             celsius = self.celsius_accumulator / self.iterations
             free = self.disk_free_accumulator / self.iterations
             info = "{0:.1f}".format( cpu )
             self.client.publish( self.cpu_topic, str( info ), 0, True )
+            dict["cpu_usage"] = info
             # self.logger.info( "CPU: " + str( info ) )
             info = "{0:.1f}".format( celsius )
             self.client.publish( self.celsius_topic, str( info ), 0, True )
+            dict["celsius_measure"] = info
             # self.logger.info( "Celsius: " + str( info ) )
             info = "{0:.1f}".format( free )
             self.client.publish( self.disk_topic, str( info ), 0, True )
+            dict["disk_space"] = info
+            self.django.put_server_status(dict)
             # self.logger.info( "Disk: " + str( info ) )
             self.cpu_accumulator = 0.0
             self.celsius_accumulator = 0.0
@@ -88,8 +98,8 @@ class StatusModel:
                 if b'VERSION' == key:
                     data, chaff = value.split( b'\n' )
                     strData = str( data, 'utf-8' )
-                    osVersion = "Raspbian " + strData.replace( '"', '' )
-                    self.client.publish( self.os_version_topic, osVersion, 0, True )
+                    self.osVersion = "Raspbian " + strData.replace( '"', '' )
+                    self.client.publish( self.os_version_topic, self.osVersion, 0, True )
                     # self.logger.info( osVersion )
 
     def publish_pi_version(self, ):
@@ -98,14 +108,20 @@ class StatusModel:
         for line in cmd.stdout:
             key, value = line.split( b' Pi ' )
             data, chaff = value.split( b'\x00' )
-            piVersion = "Raspberry Pi " + str( data, 'utf-8' )
-            self.client.publish( self.pi_version_topic, piVersion, 0, True )
+            self.piVersion = "Raspberry Pi " + str( data, 'utf-8' )
+            self.client.publish( self.pi_version_topic, self.piVersion, 0, True )
             # self.logger.info( piVersion )
 
     def publish_ip_address(self, ):
         ''' get the current ip address and make available to observers '''
         self.host = socket.gethostname()
-        self.ip_address = subprocess.check_output( ["hostname", "-I"] )
+        ip = subprocess.check_output( ["hostname", "-I"] )
+        print(ip)
+        ips = ip.decode("utf-8") 
+        print(ips)
+        ipss = ips.split(" ",1)
+        self.ip_address = ipss[0]
+        print(self.ip_address)
         self.client.publish( self.ip_address_topic, self.ip_address, 0, True )
         # self.logger.info( self.host )
         # self.logger.info( self.ip_address )
@@ -116,6 +132,12 @@ class StatusModel:
         self.publish_pi_version()
         self.publish_ip_address()
         self.inactive = False
+        dict = {"name": self.host}
+        dict["ip_address"] = self.ip_address
+        dict["os_version"] = self.osVersion
+        dict["pi_version"] = self.piVersion
+        self.django.put_server_asset(dict)
+        # start the timed data collection
         led_thread = Thread( target=self.collect_metrics, args=() )
         led_thread.daemon = True
         led_thread.start()
@@ -127,11 +149,11 @@ class StatusModel:
                 return
             sleep( 60 )
             self.collect_data()
-            if self.iterations >= 15.0:
+            if self.iterations >= 1.0:  
                 self.publish_averages()
-                self.publish_os_version()
-                self.publish_pi_version()
-                self.publish_ip_address()
+                # self.publish_os_version()
+                # self.publish_pi_version()
+                # self.publish_ip_address()
 
     def stop(self, ):
         """ Turn power off to the GPIO pin. """
