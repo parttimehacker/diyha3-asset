@@ -68,9 +68,7 @@ class DjangoModel:
 
     def set_django_urls(self, webserver):
         """ Create API strings based on hostname or IP address."""
-        #print(webserver)
         for key in self.ids:
-            #print(key)
             self.urls[key] = webserver + self.urls[key]
             self.get_id(key)
 
@@ -82,7 +80,6 @@ class DjangoModel:
             host = socket.gethostname()
             for info in info_array:
                 if host == info["name"]:
-                    #print("ids="+str(self.ids[key])+" key="+key)
                     self.ids[key] = info["id"]
                     break
             # Code here will only run if the request is successful
@@ -98,15 +95,12 @@ class DjangoModel:
     def put_server_status(self, info):
         """ REST put json cpu status to the Django server """
         info["id"] = self.ids["status"]
-        #print(json.dumps(info, indent=4))
         url = self.urls["status"] + "/" + str(self.ids["status"])
-        #print(url)
         put(url, info, self.logger)
 
     def put_server_asset(self, info):
         """ REST put json server asset info to the Django server """
         info["id"] = self.ids["assets"]
-        # print(json.dumps(info, indent=4))
         url = self.urls["assets"]  + "/" + str(self.ids["assets"])
         put(url, info, self.logger)
 
