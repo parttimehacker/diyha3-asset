@@ -100,12 +100,13 @@ class DjangoModel:
         info["id"] = self.ids["status"]
         print(json.dumps(info, indent=4))
         url = self.urls["status"] + "/" + str(self.ids["status"])
+        print(url)
         put(url, info, self.logger)
 
     def put_server_asset(self, info):
         """ REST put json server asset info to the Django server """
         info["id"] = self.ids["assets"]
-        print(json.dumps(info, indent=4))
+        # print(json.dumps(info, indent=4))
         url = self.urls["assets"]  + "/" + str(self.ids["assets"])
         put(url, info, self.logger)
 
