@@ -60,7 +60,6 @@ class TestModel:
         self.logger.info("case 6: OFF switch off")
 
     def on_message(self, msg):
-        print("test message> ", msg)
         self.options[msg]()
         self.logger.info("handle diy/system/test message")
 

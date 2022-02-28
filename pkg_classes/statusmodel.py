@@ -116,12 +116,12 @@ class StatusModel:
         ''' get the current ip address and make available to observers '''
         self.host = socket.gethostname()
         ip = subprocess.check_output( ["hostname", "-I"] )
-        print(ip)
+        # print(ip)
         ips = ip.decode("utf-8") 
-        print(ips)
+        #print(ips)
         ipss = ips.split(" ",1)
         self.ip_address = ipss[0]
-        print(self.ip_address)
+        #print(self.ip_address)
         self.client.publish( self.ip_address_topic, self.ip_address, 0, True )
         # self.logger.info( self.host )
         # self.logger.info( self.ip_address )
