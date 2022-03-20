@@ -38,25 +38,25 @@ class ConfigModel:
         # Get the logger specified in the file
         self.logger = logging.getLogger(__name__)
         parser = argparse.ArgumentParser('Command Line Parser')
-        parser.add_argument('--mqtt', help='MQTT server IP address')
-        parser.add_argument('--location', help='Location topic required')
-        parser.add_argument('--webserver', help='Web server IP required')
+        parser.add_argument('--mq', help='MQTT server IP address')
+        parser.add_argument('--lt', help='Location topic required')
+        parser.add_argument('--ws', help='Web server IP required')
         args = parser.parse_args()
         # command line arguement for the MQTT broker hostname or IP
-        if args.mqtt is None:
+        if args.mq is None:
             self.logger.error("Terminating> --mqtt not provided")
             exit() # manadatory
-        self.broker_ip = args.mqtt
+        self.broker_ip = args.mq
         # command line arguement for the location topic
-        if args.location is None:
+        if args.lt is None:
             self.logger.error("Terminating> --location not provided")
             exit() # mandatory
-        self.location = args.location
+        self.location = args.lt
         # command line arguement for the webserver topic
-        if args.webserver is None:
+        if args.ws is None:
             self.logger.error("Terminating> --webserver not provided")
             exit() # mandatory
-        self.webserver = args.webserver
+        self.webserver = args.ws
         server = self.webserver.split(".", 1)
         self.server_name = server[0]
 
