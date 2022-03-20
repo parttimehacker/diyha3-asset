@@ -40,7 +40,7 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 ## Features
 List the ready features here:
 - Handles the basic **diy/system/who** function
-- Reports on status and diagnostic information on paged flipped OLED displays.
+- Reports on status and diagnostic information for the host raspberry pi server.
 - Code passes pylint with a score of 10.0
 ## Screenshots
 Not applicable.
@@ -54,7 +54,7 @@ What are the project requirements/dependencies? Where are they listed? A require
 - git clone the repository 
 ```
 git clone https://github.com/parttimehacker/diyha-asset.git
-cd diyha-oled
+cd diyha-asset
 ```
 <div align="left">
     <img src="assettree.png" width="200px"</img> 
@@ -65,28 +65,28 @@ cd diyha-oled
 sudo pip3 install -r requirements.txt
 ```
 ## Usage
-You need to decide whether you want to manually run the application or have it started as part of the boot process. I recommend making a **Raspbian OS systemd service**, so the application starts when rebooted or controled by **systemctl** commands. The **systemd_script.sh** creates a admin directory in **/usr/local directory**. The application files are then copied to this new directory. The application will also require a log file in **/var/log directory** named oled.log.
+You need to decide whether you want to manually run the application or have it started as part of the boot process. I recommend making a **Raspbian OS systemd service**, so the application starts when rebooted or controled by **systemctl** commands. The **systemd_script.sh** creates a admin directory in **/usr/local directory**. The application files are then copied to this new directory. The application will also require a log file in **/var/log directory** named asset.log.
 ### Manual or Command Prompt
 To manually run the application enter the following command (sudo may be required on your system)
 ```
-sudo python3 oled.py --mq MQTTBROKERSERVER --lt LOCATIONTOPIC -ws DJANGOWEBSERVER
+sudo python3 asset.py --mq MQTTBROKERSERVER --lt LOCATIONTOPIC -ws DJANGOWEBSERVER
 ```
 - MQTTBROKERSERVER is the host name or IP address of MQTT broker. I use the Open Source Mosquitto broker and bridge.
 - LOCATIONTOPIC is the MQTT topic name for the location of the server. 
 - DJANGOWEBSERVERis the host name or IP address of RESTful API web server. I use django to host my local DIYHAS web site.
 ### Raspbian systemd Service
-First edit the **clock systemd service** and replace the MQTT broker and room values with their host names or IP addresse. A systemd install script will move files and enable the applicaiton via **systemctl** commands.
-- Run the script and provide the application name **oled** to setup systemd (the script uses a file name argument to create the service). 
+First edit the **asset systemd service** and replace the MQTT broker, room values and django web server with their host names or IP addresse. A systemd install script will move files and enable the applicaiton via **systemctl** commands.
+- Run the script and provide the application name **asset** to setup systemd (the script uses a file name argument to create the service). 
 ```
-vi oled.service
-./systemd_script.sh oled
+vi asset.service
+./systemd_script.sh asset
 ```
 This script also adds four aliases to the **.bash_aliases** in your home directory for convenience.
 ```
-sudo systemctl start oled
-sudo systemctl stop oled
-sudo systemctl restart oled
-sudo systemctl -l status oled
+sudo systemctl start asset
+sudo systemctl stop asset
+sudo systemctl restart asset
+sudo systemctl -l status asset
 ```
 - You will need to login or reload the **.bashrc** script to enable the alias entries. For example:
 ```
@@ -122,11 +122,9 @@ To do:
 - Develop a new installation process for seperate repositories
 ## Acknowledgements
 Give credit here.
-- This project was inspired by...
-- This project was based on [this tutorial](https://www.example.com).
+- My "do it yourself home automation" system leverages the work from the Eclipse IOT Paho project. https://www.eclipse.org/paho/
 - Many thanks to...
 - Adafruit supplies most of my hardware. http://www.adafruit.com
-- My "do it yourself home automation" system leverages the work from the Eclipse IOT Paho project. https://www.eclipse.org/paho/
 - I use the PyCharm development environment https://www.jetbrains.com/pycharm/
 ## Contact
 Created by [@parttimehacker](http://parttimehacker.io/) - feel free to contact me!
