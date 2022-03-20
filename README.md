@@ -37,7 +37,6 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 - python=3.7.3
 - Adafruit-Blinka=7.1.0
 - paho-mqt=1.6.1
-
 ## Features
 List the ready features here:
 - Handles the basic **diy/system/who** function
