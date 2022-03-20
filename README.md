@@ -21,7 +21,6 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 * [Acknowledgements](#acknowledgements)
 * [Contact](#contact)
 <!-- * [License](#license) -->
-
 ## General Information
 - Provide general information about your project here.
   - This is one of several Python processes used in my home automation system (**DIYHA**). I've used OOP, MVC, and MTV concepts in my DIYHA system. 
@@ -32,7 +31,6 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 - Why did you undertake it?
   - This was a fun project to learn about python, Raspberry Pi, Arduino processors, hardware and more.
 <!-- You don't have to answer all the questions - just the ones relevant to your project. -->
-
 ## Technologies Used
 - python=3.7.3
 - Adafruit-Blinka=7.1.0
@@ -42,16 +40,13 @@ List the ready features here:
 - Handles the basic **diy/system/who** function
 - Reports on status and diagnostic information on paged flipped OLED displays.
 - Code passes pylint with a score of 10.0
-
 ## Screenshots
 Not applicable.
 <!-- ![Example screenshot](./diyhadiagram.png)-->
 <!-- If you have screenshots you'd like to share, include them here. -->
-
 ## Architecture
 ![Example screenshot](./diyhadiagram.png)
 <!-- If you have screenshots you'd like to share, include them here. -->
-
 ## Setup
 What are the project requirements/dependencies? Where are they listed? A requirements.txt or a Pipfile.lock file perhaps? Where is it located?
 - git clone the repository 
@@ -67,7 +62,6 @@ cd diyha-oled
 ```
 sudo pip3 install -r requirements.txt
 ```
-
 ## Usage
 You need to decide whether you want to manually run the application or have it started as part of the boot process. I recommend making a **Raspbian OS systemd service**, so the application starts when rebooted or controled by **systemctl** commands. The **systemd_script.sh** creates a admin directory in **/usr/local directory**. The application files are then copied to this new directory. The application will also require a log file in **/var/log directory** named oled.log.
 ### Manual or Command Prompt
@@ -113,11 +107,8 @@ self.celsius_topic = "diy/" + self.host + "/cpucelsius"
 self.disk_topic = "diy/" + self.host + "/disk"
 ```
 - The **diy/system/who** sends local server information to the MQTT Broker. 
-- 
 ## Implementation Status
 ![Status](https://progress-bar.dev/80/?title=progress)
-
-
 ## Room for Improvement
 Include areas you believe need improvement / could be improved. Also add TODOs for future development.
 
@@ -127,7 +118,6 @@ Room for improvement:
 To do:
 - Integrate into other DIYHA applications and repositories
 - Develop a new installation process for seperate repositories
-
 ## Acknowledgements
 Give credit here.
 - This project was inspired by...
@@ -136,7 +126,6 @@ Give credit here.
 - Adafruit supplies most of my hardware. http://www.adafruit.com
 - My "do it yourself home automation" system leverages the work from the Eclipse IOT Paho project. https://www.eclipse.org/paho/
 - I use the PyCharm development environment https://www.jetbrains.com/pycharm/
-
 ## Contact
 Created by [@parttimehacker](http://parttimehacker.io/) - feel free to contact me!
 ### Repository Stats
@@ -145,8 +134,6 @@ Created by [@parttimehacker](http://parttimehacker.io/) - feel free to contact m
 ![Your Repository's Stats](https://github-readme-stats.vercel.app/api/top-langs/?username=parttimehacker&theme=blue-green)
 ### HITS
 ![Hits](https://hitcounter.pythonanywhere.com/count/tag.svg?url=https://github.com/parttimehacker)
-
-
 <!-- Optional -->
 <!-- ## License -->
 <!-- This project is open source and available under the [... License](). -->
