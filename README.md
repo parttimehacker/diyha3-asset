@@ -1,11 +1,7 @@
 # asset
 System administration process to report server status to the **do it yourself home automation system** (DIYHAS). 
 ## Description: 
-This is my latest **Raspberry Pi** project that implements an administration server to collect and report status to my "do it yourself home automation" system.  The application requires **Raspbian OS** and is written in **python3**. I usually create a **systemd service** so the application runs at boot.
-# diyha-oled
-Information display containing server information and location specific environment data.
-## Description
-This is a python application on a Raspberry Pi leveraging Adaftruit's OLED library to control a SSD1306 OLED device. The OLED display is used as a simple dynamic display controlled by MQTT subscribed messages. The Python application responds to specific information based on application topics, e.g. MQTT Broker subscribe/publish. This application is one of several in my *do it yourself home automation system* (**DIYHA**). Each python DIYHA application is hosted on a Raspberry Pi server and will respond to a variety of subscribed topic and report on their status or application specific test data. 
+This is my latest **Raspberry Pi** project that implements an administration server to collect and report status to my "do it yourself home automation" system.  The application requires **Raspbian OS** and is written in **python3**. I usually create a **systemd service** so the application runs at boot. Each python DIYHA application is hosted on a Raspberry Pi server and will respond to a variety of subscribed topic and report on their status or application specific test data. 
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/Django)
@@ -31,7 +27,7 @@ This is a python application on a Raspberry Pi leveraging Adaftruit's OLED libra
 - Provide general information about your project here.
   - This is one of several Python processes used in my home automation system (**DIYHA**). I've used OOP, MVC, and MTV concepts in my DIYHA system. 
 - What problem does it (intend to) solve?
-  - I wanted to isolate the status and diganostic messages into a single class. The main python application subscribes to a **diy/system/who** topic and responds by turning on or off status updates.
+  - I wanted to isolate the server information and status into a single process. The main python application subscribes to a **diy/system/who** topic and responds by turning on or off status updates.
 - What is the purpose of your project?
   - My home automation system contains environment sensors, motion sensors, LED clocks, light switches, emergency sirens, a django web server, interfaces to Adafruit.io and a mosquitto MQTT broker.
 - Why did you undertake it?
@@ -40,7 +36,6 @@ This is a python application on a Raspberry Pi leveraging Adaftruit's OLED libra
 
 ## Technologies Used
 - python=3.7.3
-- adafruit-circuitpython-ssd1306=2.12.4
 - Adafruit-Blinka=7.1.0
 - paho-mqt=1.6.1
 
@@ -63,11 +58,11 @@ Not applicable.
 What are the project requirements/dependencies? Where are they listed? A requirements.txt or a Pipfile.lock file perhaps? Where is it located?
 - git clone the repository 
 ```
-git clone https://github.com/parttimehacker/diyha-oled.git
+git clone https://github.com/parttimehacker/diyha-asset.git
 cd diyha-oled
 ```
 <div align="left">
-    <img src="oledtree.png" width="200px"</img> 
+    <img src="assettree.png" width="200px"</img> 
 </div>
 
 - install dependencies
