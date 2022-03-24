@@ -3,6 +3,6 @@ Description=Do It Yourself Home Automation Asset Monitor
 After=multi-user.target
 [Service]
 Type=idle
-ExecStart=/usr/bin/python3 /usr/local/asset/asset.py --mq MQTTBROKERSERVER --lt LOCATIONTOPIC -ws DJANGOWEBSERVER
+ExecStart=/usr/bin/python3 /usr/local/asset/asset.py --mq MQTTBROKERSERVER --lt LOCATIONTOPIC --ws DJANGOWEBSERVER
 [Install]
 WantedBy=multi-user.target
