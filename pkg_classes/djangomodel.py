@@ -95,23 +95,23 @@ class DjangoModel:
     def put_server_status(self, info):
         """ REST put json cpu status to the Django server """
         info["id"] = self.ids["status"]
-        url = self.urls["status"] + "/" + str(self.ids["status"])
+        url = self.urls["status"] + "/" + str(self.ids["status"]) + "/"
         put(url, info, self.logger)
 
     def put_server_asset(self, info):
         """ REST put json server asset info to the Django server """
         info["id"] = self.ids["assets"]
-        url = self.urls["assets"]  + "/" + str(self.ids["assets"])
+        url = self.urls["assets"]  + "/" + str(self.ids["assets"]) + "/"
         put(url, info, self.logger)
 
     def put_environment(self, info):
         """ REST put json server asset info to the Django server """
         info["id"] = self.ids["environment"]
-        url = self.urls["environment"]  + "/" + str(self.ids["environment"])
+        url = self.urls["environment"]  + "/" + str(self.ids["environment"]) + "/"
         put(url, info, self.logger)
 
     def put_motion(self, info):
         """ REST put json server asset info to the Django server """
         info["id"] = self.ids["motion"]
-        url = self.urls["motion"]  + "/" + str(self.ids["motion"])
+        url = self.urls["motion"]  + "/" + str(self.ids["motion"]) + "/"
         put(url, info, self.logger)
