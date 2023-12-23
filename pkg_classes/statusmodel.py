@@ -29,6 +29,10 @@ from threading import Thread
 from time import sleep
 import psutil
 from gpiozero import CPUTemperature
+import digitalio
+import board
+from PIL import Image, ImageDraw, ImageFont
+from adafruit_rgb_display import st7789
 
 
 class StatusModel:
@@ -49,19 +53,76 @@ class StatusModel:
         self.celsius_accumulator = 0.0
         self.disk_free_accumulator = 0.0
         self.iterations = 0.0
-        
-    def get_server_name(self,):
+        self.init_display()
+
+    def init_display(self, ):
+        # Configuration for CS and DC pins (these are FeatherWing defaults on M0/M4):
+        cs_pin = digitalio.DigitalInOut(board.CE0)
+        dc_pin = digitalio.DigitalInOut(board.D25)
+        reset_pin = None
+
+        # Config for display baudrate (default max is 24mhz):
+        BAUDRATE = 64000000
+
+        # Setup SPI bus using hardware SPI:
+        spi = board.SPI()
+
+        # Create the ST7789 display:
+        self.disp = st7789.ST7789(
+            spi,
+            cs=cs_pin,
+            dc=dc_pin,
+            rst=reset_pin,
+            baudrate=BAUDRATE,
+            width=135,
+            height=240,
+            x_offset=53,
+            y_offset=40,
+        )
+
+        # Create blank image for drawing.
+        # Make sure to create image with mode 'RGB' for full color.
+        self.height = self.disp.width  # we swap height/width to rotate it to landscape!
+        self.width = self.disp.height
+        self.image = Image.new("RGB", (self.width, self.height))
+        self.rotation = 270
+
+        # Get drawing object to draw on image.
+        self.draw = ImageDraw.Draw(self.image)
+
+        # Draw a black filled box to clear the image.
+        self.draw.rectangle((0, 0, self.width, self.height), outline=0, fill=(0, 0, 0))
+        self.disp.image(self.image, self.rotation)
+        # Draw some shapes.
+        # First define some constants to allow easy resizing of shapes.
+        padding = -2
+        top = padding
+        bottom = self.height - padding
+        # Move left to right keeping track of the current x position for drawing shapes.
+        x = 0
+
+        # Alternatively load a TTF font.  Make sure the .ttf font file is in the
+        # same directory as the python script!
+        # Some other nice fonts to try: http://www.dafont.com/bitmap.php
+        self.font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 24)
+
+        # Turn on the backlight
+        backlight = digitalio.DigitalInOut(board.D22)
+        backlight.switch_to_output()
+        backlight.value = True
+
+    def get_server_name(self, ):
         ''' return local host name'''
         return self.host
 
     def collect_data(self, ):
         ''' collect one sample of data '''
-        self.cpu_accumulator += psutil.cpu_percent( interval=1 )
+        self.cpu_accumulator += psutil.cpu_percent(interval=1)
         cpu = CPUTemperature()
         self.celsius_accumulator += cpu.temperature
-        disk = psutil.disk_usage( '/' )
+        disk = psutil.disk_usage('/')
         # Divide from Bytes -> KB -> MB -> GB
-        self.disk_free_accumulator += round( disk.free / 1024.0 / 1024.0 / 1024.0, 1 )
+        self.disk_free_accumulator += round(disk.free / 1024.0 / 1024.0 / 1024.0, 1)
         self.iterations += 1.0
 
     def publish_averages(self, ):
@@ -71,16 +132,16 @@ class StatusModel:
             cpu = self.cpu_accumulator / self.iterations
             celsius = self.celsius_accumulator / self.iterations
             free = self.disk_free_accumulator / self.iterations
-            info = "{0:.1f}".format( cpu )
-            self.client.publish( self.cpu_topic, str( info ), 0, True )
+            info = "{0:.1f}".format(cpu)
+            self.client.publish(self.cpu_topic, str(info), 0, True)
             dict["cpu_usage"] = info
             # self.logger.info( "CPU: " + str( info ) )
-            info = "{0:.1f}".format( celsius )
-            self.client.publish( self.celsius_topic, str( info ), 0, True )
+            info = "{0:.1f}".format(celsius)
+            self.client.publish(self.celsius_topic, str(info), 0, True)
             dict["celsius_measure"] = info
             # self.logger.info( "Celsius: " + str( info ) )
-            info = "{0:.1f}".format( free )
-            self.client.publish( self.disk_topic, str( info ), 0, True )
+            info = "{0:.1f}".format(free)
+            self.client.publish(self.disk_topic, str(info), 0, True)
             dict["disk_space"] = info
             self.django.put_server_status(dict)
             # self.logger.info( "Disk: " + str( info ) )
@@ -91,38 +152,38 @@ class StatusModel:
 
     def publish_os_version(self, ):
         ''' get the current os version and make available to observers '''
-        cmd = subprocess.Popen( 'cat /etc/os-release', shell=True, stdout=subprocess.PIPE )
+        cmd = subprocess.Popen('cat /etc/os-release', shell=True, stdout=subprocess.PIPE)
         for line in cmd.stdout:
             if b'=' in line:
-                key, value = line.split( b'=' )
+                key, value = line.split(b'=')
                 if b'VERSION' == key:
-                    data, chaff = value.split( b'\n' )
-                    strData = str( data, 'utf-8' )
-                    self.osVersion = "Raspbian " + strData.replace( '"', '' )
-                    self.client.publish( self.os_version_topic, self.osVersion, 0, True )
+                    data, chaff = value.split(b'\n')
+                    strData = str(data, 'utf-8')
+                    self.osVersion = "Raspbian " + strData.replace('"', '')
+                    self.client.publish(self.os_version_topic, self.osVersion, 0, True)
                     # self.logger.info( osVersion )
 
     def publish_pi_version(self, ):
         ''' get the current pi version and make available to observers '''
-        cmd = subprocess.Popen( 'cat /proc/device-tree/model', shell=True, stdout=subprocess.PIPE )
+        cmd = subprocess.Popen('cat /proc/device-tree/model', shell=True, stdout=subprocess.PIPE)
         for line in cmd.stdout:
-            key, value = line.split( b' Pi ' )
-            data, chaff = value.split( b'\x00' )
-            self.piVersion = "Raspberry Pi " + str( data, 'utf-8' )
-            self.client.publish( self.pi_version_topic, self.piVersion, 0, True )
+            key, value = line.split(b' Pi ')
+            data, chaff = value.split(b'\x00')
+            self.piVersion = "Raspberry Pi " + str(data, 'utf-8')
+            self.client.publish(self.pi_version_topic, self.piVersion, 0, True)
             # self.logger.info( piVersion )
 
     def publish_ip_address(self, ):
         ''' get the current ip address and make available to observers '''
         self.host = socket.gethostname()
-        ip = subprocess.check_output( ["hostname", "-I"] )
+        ip = subprocess.check_output(["hostname", "-I"])
         # print(ip)
-        ips = ip.decode("utf-8") 
-        #print(ips)
-        ipss = ips.split(" ",1)
+        ips = ip.decode("utf-8")
+        # print(ips)
+        ipss = ips.split(" ", 1)
         self.ip_address = ipss[0]
-        #print(self.ip_address)
-        self.client.publish( self.ip_address_topic, self.ip_address, 0, True )
+        # print(self.ip_address)
+        self.client.publish(self.ip_address_topic, self.ip_address, 0, True)
         # self.logger.info( self.host )
         # self.logger.info( self.ip_address )
 
@@ -138,7 +199,7 @@ class StatusModel:
         dict["pi_version"] = self.piVersion
         self.django.put_server_asset(dict)
         # start the timed data collection
-        led_thread = Thread( target=self.collect_metrics, args=() )
+        led_thread = Thread(target=self.collect_metrics, args=())
         led_thread.daemon = True
         led_thread.start()
 
@@ -147,13 +208,25 @@ class StatusModel:
         while True:
             if self.inactive:
                 return
-            sleep( 60 )
+            sleep(60)
             self.collect_data()
-            if self.iterations >= 1.0:  
+            if self.iterations >= 1.0:
                 self.publish_averages()
                 # self.publish_os_version()
                 # self.publish_pi_version()
                 # self.publish_ip_address()
+
+                # update oled display
+
+                self.draw.rectangle((0, 0, self.width, self.height), outline=0, fill=(0, 0, 0))
+                self.disp.image(self.image, self.rotation)
+                x = 0
+                y = -2
+                self.draw.text((x, y), self.host, font=self.font, fill="#FFFF00")
+                self.draw.text((x, y + 30), self.ip_address, font=self.font, fill="#FFFFFF")
+
+                # Display image.
+                self.disp.image(self.image, self.rotation)
 
     def stop(self, ):
         """ Turn power off to the GPIO pin. """
