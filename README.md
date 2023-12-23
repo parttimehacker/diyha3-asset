@@ -41,6 +41,14 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 - digitalio
 - adafruit-circuitpython-rgb-display
 - python3-pil
+
+```
+sudo pip install Adafruit-Blinka --break-system-packages
+sudo pip install adafruit-circuitpython-rgb-display --break-system-packages
+sudo pip install paho-mqtt --break-system-packages
+sudo pip install RPI.GPIO --break-system-packages
+sudo apt-get install python3-pil
+```
 ## Features
 List the ready features here:
 - Handles the basic **diy/system/who** function
