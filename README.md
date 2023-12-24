@@ -48,6 +48,7 @@ sudo pip install adafruit-circuitpython-rgb-display --break-system-packages
 sudo pip install paho-mqtt --break-system-packages
 sudo pip install RPI.GPIO --break-system-packages
 sudo apt-get install python3-pil
+sudo pip install psutil
 ```
 ## Features
 List the ready features here:
