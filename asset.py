@@ -134,7 +134,7 @@ if __name__ == '__main__':
 
     # initialize status monitoring
    
-    STATUS = StatusModel(CLIENT, DJANGO)
+    STATUS = StatusModel(CLIENT, DJANGO, CONFIG.get_oled_status())
     WHO.set_client(CLIENT)
     
     time.sleep(2.0)

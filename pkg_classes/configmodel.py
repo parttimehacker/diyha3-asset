@@ -41,6 +41,7 @@ class ConfigModel:
         parser.add_argument('--mq', help='MQTT server IP address')
         parser.add_argument('--lt', help='Location topic required')
         parser.add_argument('--ws', help='Web server IP required')
+        parser.add_argument('--ol', help='OLED required, YES / NO')
         args = parser.parse_args()
         # command line arguement for the MQTT broker hostname or IP
         if args.mq is None:
@@ -59,6 +60,10 @@ class ConfigModel:
         self.webserver = args.ws
         server = self.webserver.split(".", 1)
         self.server_name = server[0]
+        if args.ol is None:
+            self.logger.error("Terminating> --OLED status not provided")
+            exit() # mandatory
+        self.oled = args.ol
 
     def get_broker(self, ):
         """ MQTT BORKER hostname or IP address."""
@@ -75,3 +80,7 @@ class ConfigModel:
     def get_django_api_url(self,):
         """ Web server hostname or IP address """
         return 'http://' + self.webserver + "/api"
+
+    def get_oled_status(self,):
+        """ Does device have OLED display """
+        return self.oled

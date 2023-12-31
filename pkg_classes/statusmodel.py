@@ -38,7 +38,7 @@ from adafruit_rgb_display import st7789
 class StatusModel:
     """ Collect CPU and OS metrics. Publish and log the information every 15 minutes. """
 
-    def __init__(self, client, django):
+    def __init__(self, client, django, oled):
         ''' Setup MQTT topics and initialize data elements '''
         self.client = client
         self.django = django
@@ -53,7 +53,10 @@ class StatusModel:
         self.celsius_accumulator = 0.0
         self.disk_free_accumulator = 0.0
         self.iterations = 0.0
-        self.init_display()
+        self.oled_display = oled
+        self.oled_row = 3 # start on row zero after increment. Roll display messages
+        if self.oled_display == "YES":
+            self.init_display()
 
     def init_display(self, ):
         # Configuration for CS and DC pins (these are FeatherWing defaults on M0/M4):
@@ -208,25 +211,40 @@ class StatusModel:
         while True:
             if self.inactive:
                 return
-            sleep(60)
+            sleep(30)
             self.collect_data()
             if self.iterations >= 1.0:
+                if self.oled_display == "YES":
+                    celsius = self.celsius_accumulator / self.iterations
+                    cpu = self.cpu_accumulator / self.iterations
+
                 self.publish_averages()
-                # self.publish_os_version()
-                # self.publish_pi_version()
-                # self.publish_ip_address()
 
-                # update oled display
-
-                self.draw.rectangle((0, 0, self.width, self.height), outline=0, fill=(0, 0, 0))
-                self.disp.image(self.image, self.rotation)
-                x = 0
-                y = -2
-                self.draw.text((x, y), self.host, font=self.font, fill="#FFFF00")
-                self.draw.text((x, y + 30), self.ip_address, font=self.font, fill="#FFFFFF")
-
-                # Display image.
-                self.disp.image(self.image, self.rotation)
+                if self.oled_display == "YES":
+                    self.draw.rectangle((0, 0, self.width, self.height), outline=0, fill=(0, 0, 0))
+                    self.disp.image(self.image, self.rotation)
+                    self.oled_row += 1
+                    if self.oled_row > 3:
+                        self.oled_row = 0
+                    self.draw.text((0, self.oled_row * 30), self.host, font=self.font, fill="#FFFF00")
+                    self.oled_row += 1
+                    if self.oled_row > 3:
+                        self.oled_row = 0
+                    self.draw.text((0, self.oled_row * 30), self.ip_address, font=self.font, fill="#FFFFFF")
+                    info = "{0:.1f}C".format(celsius)
+                    self.oled_row += 1
+                    if self.oled_row > 3:
+                        self.oled_row = 0
+                    self.draw.text((0, self.oled_row * 30), info, font=self.font, fill="#FFFFFF")
+                    info = "{0:.1f}%".format(cpu)
+                    self.oled_row += 1
+                    if self.oled_row > 3:
+                        self.oled_row = 0
+                    self.draw.text((0, self.oled_row * 30), info, font=self.font, fill="#FFFFFF")
+                    self.disp.image(self.image, self.rotation)
+                    self.oled_row += 1
+                    if self.oled_row > 3:
+                        self.oled_row = 0
 
     def stop(self, ):
         """ Turn power off to the GPIO pin. """
