@@ -172,7 +172,7 @@ class StatusModel:
         for line in cmd.stdout:
             key, value = line.split(b' Pi ')
             data, chaff = value.split(b'\x00')
-            self.piVersion = "Raspberry Pi " + str(data, 'utf-8')
+            self.piVersion = str(data, 'utf-8')
             self.client.publish(self.pi_version_topic, self.piVersion, 0, True)
             # self.logger.info( piVersion )
 
@@ -231,12 +231,12 @@ class StatusModel:
                     if self.oled_row > 3:
                         self.oled_row = 0
                     self.draw.text((0, self.oled_row * 30), self.ip_address, font=self.font, fill="#FFFFFF")
-                    info = "{0:.1f}C".format(celsius)
+                    info = "CPU: {0:.1f}%  ".format(cpu) + "{0:.1f}C".format(celsius)
                     self.oled_row += 1
                     if self.oled_row > 3:
                         self.oled_row = 0
                     self.draw.text((0, self.oled_row * 30), info, font=self.font, fill="#FFFFFF")
-                    info = "{0:.1f}%".format(cpu)
+                    info = self.piVersion
                     self.oled_row += 1
                     if self.oled_row > 3:
                         self.oled_row = 0
