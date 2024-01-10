@@ -49,6 +49,7 @@ sudo pip install paho-mqtt --break-system-packages
 sudo pip install RPI.GPIO --break-system-packages
 sudo apt-get install python3-pil
 sudo pip install psutil
+sudo pip3 install adafruit-circuitpython-ssd1306
 ```
 ## Features
 List the ready features here:
