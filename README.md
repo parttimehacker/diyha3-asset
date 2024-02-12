@@ -45,7 +45,7 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 ```
 sudo pip install Adafruit-Blinka 
 sudo pip install adafruit-circuitpython-rgb-display
-sudo pip install paho-mqtt 
+sudo pip install paho-mqtt==1.6.1
 sudo pip install RPI.GPIO 
 sudo apt-get install python3-pil
 sudo pip install psutil
