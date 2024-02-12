@@ -5,7 +5,7 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/Django)
-[![linux](https://svgshare.com/i/Zhy.svg)](https://svgshare.com/i/Zhy.svg)
+
 
 
 > Live demo [_here_](https://www.example.com). <!-- If you have the project hosted somewhere, include the link here. -->
@@ -43,12 +43,13 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 - python3-pil
 
 ```
-sudo pip install Adafruit-Blinka --break-system-packages
-sudo pip install adafruit-circuitpython-rgb-display --break-system-packages
-sudo pip install paho-mqtt --break-system-packages
-sudo pip install RPI.GPIO --break-system-packages
+sudo pip install Adafruit-Blinka 
+sudo pip install adafruit-circuitpython-rgb-display
+sudo pip install paho-mqtt 
+sudo pip install RPI.GPIO 
 sudo apt-get install python3-pil
 sudo pip install psutil
+sudo pip3 install adafruit-circuitpython-ssd1306
 ```
 ## Features
 List the ready features here:
