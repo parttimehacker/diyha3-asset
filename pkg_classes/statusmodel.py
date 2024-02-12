@@ -33,7 +33,8 @@ import digitalio
 import board
 from PIL import Image, ImageDraw, ImageFont
 from adafruit_rgb_display import st7789
-
+import busio
+import adafruit_ssd1306
 
 class StatusModel:
     """ Collect CPU and OS metrics. Publish and log the information every 15 minutes. """
@@ -53,12 +54,15 @@ class StatusModel:
         self.celsius_accumulator = 0.0
         self.disk_free_accumulator = 0.0
         self.iterations = 0.0
+        self.who_state = True
         self.oled_display = oled
         self.oled_row = 3 # start on row zero after increment. Roll display messages
-        if self.oled_display == "YES":
-            self.init_display()
+        if self.oled_display == "st7789":
+            self.init_st7789_display()
+        elif self.oled_display == "sd1306":
+            self.init_sd1306_display()
 
-    def init_display(self, ):
+    def init_st7789_display(self, ):
         # Configuration for CS and DC pins (these are FeatherWing defaults on M0/M4):
         cs_pin = digitalio.DigitalInOut(board.CE0)
         dc_pin = digitalio.DigitalInOut(board.D25)
@@ -113,6 +117,20 @@ class StatusModel:
         backlight = digitalio.DigitalInOut(board.D22)
         backlight.switch_to_output()
         backlight.value = True
+
+    def init_sd1306_display(self,):
+        # Create the I2C interface.
+        i2c1 = busio.I2C(board.SCL, board.SDA)
+        self.disp = adafruit_ssd1306.SSD1306_I2C(128, 32, i2c1)
+
+        # Clear display.
+        self.disp.fill(0)
+        self.disp.show()
+
+        self.image = Image.new("1", (self.disp.width, self.disp.height))
+        self.draw = ImageDraw.Draw(self.image)
+        self.draw.rectangle((0, 0, self.disp.width, self.disp.height), outline=0, fill=0)
+        self.font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14)
 
     def get_server_name(self, ):
         ''' return local host name'''
@@ -213,14 +231,14 @@ class StatusModel:
                 return
             sleep(30)
             self.collect_data()
-            if self.iterations >= 1.0:
-                if self.oled_display == "YES":
-                    celsius = self.celsius_accumulator / self.iterations
-                    cpu = self.cpu_accumulator / self.iterations
+            if self.iterations >= 2.0:
+
+                celsius = self.celsius_accumulator / self.iterations
+                cpu = self.cpu_accumulator / self.iterations
 
                 self.publish_averages()
 
-                if self.oled_display == "YES":
+                if self.who_state and self.oled_display == "st7789":
                     self.draw.rectangle((0, 0, self.width, self.height), outline=0, fill=(0, 0, 0))
                     self.disp.image(self.image, self.rotation)
                     self.oled_row += 1
@@ -245,6 +263,17 @@ class StatusModel:
                     self.oled_row += 1
                     if self.oled_row > 3:
                         self.oled_row = 0
+
+                elif self.who_state and self.oled_display == "sd1306":
+                    self.draw.rectangle((0, 0, self.disp.width, self.disp.height), outline=0, fill=0)
+                    self.draw.text((0, -1), self.host, font=self.font, fill=255)
+                    self.draw.text((0, 16), self.ip_address, font=self.font, fill=255)
+                    self.disp.image(self.image)
+                    self.disp.show()
+
+    def set_who_status(self, state):
+        self.who_state = state
+
 
     def stop(self, ):
         """ Turn power off to the GPIO pin. """

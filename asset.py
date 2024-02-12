@@ -76,8 +76,10 @@ def system_message(client, msg):
     elif msg.topic == 'diy/system/who':
         if msg.payload == b'ON':
             WHO.turn_on()
+            STATUS.set_who_status(True)
         else:
             WHO.turn_off()
+            STATUS.set_who_status(False)
 
 
 #  A dictionary dispatch table is used to parse and execute MQTT messages.
