@@ -43,10 +43,10 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 - python3-pil
 
 ```
-sudo pip install Adafruit-Blinka --break-system-packages
-sudo pip install adafruit-circuitpython-rgb-display --break-system-packages
-sudo pip install paho-mqtt --break-system-packages
-sudo pip install RPI.GPIO --break-system-packages
+sudo pip install Adafruit-Blinka 
+sudo pip install adafruit-circuitpython-rgb-display
+sudo pip install paho-mqtt 
+sudo pip install RPI.GPIO 
 sudo apt-get install python3-pil
 sudo pip install psutil
 sudo pip3 install adafruit-circuitpython-ssd1306
