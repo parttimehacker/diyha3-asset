@@ -3,6 +3,8 @@ Description=Do It Yourself Home Automation Asset Monitor
 After=multi-user.target
 [Service]
 Type=idle
-ExecStart=/usr/bin/python3 /usr/local/asset/asset.py --mq alpha.local --lt diy/upper/study --ws beta.local --ol sd1306 
+ExecStart=/usr/bin/python3 /usr/local/asset/asset.py --mq alfa.local --lt diy/upper/study --ws alfa.local --ol sd1306 
+ExecStart=/usr/bin/python3 /usr/local/asset/asset.py --mq alfa.local --lt diy/upper/study --ws alfa.local --ol sd1306 
+ExecStart=/usr/bin/python3 /usr/local/asset/asset.py --mq alfa.local --lt diy/upper/study --ws alfa.local --ol NA
 [Install]
 WantedBy=multi-user.target
