@@ -42,6 +42,7 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 - adafruit-circuitpython-rgb-display
 - python3-pil
 
+* Prior to Raspian 12
 ```
 sudo pip install Adafruit-Blinka 
 sudo pip install adafruit-circuitpython-rgb-display
@@ -51,6 +52,17 @@ sudo apt-get install python3-pil
 sudo pip install psutil
 sudo pip3 install adafruit-circuitpython-ssd1306
 ```
+* Raspian 12 and later
+```
+sudo pip install Adafruit-Blinka --break-system-packages
+sudo pip install adafruit-circuitpython-rgb-display --break-system-packages
+sudo pip install paho-mqtt==1.6.1 --break-system-packages
+sudo pip install RPI.GPIO --break-system-packages
+sudo apt-get install python3-pil --break-system-packages
+sudo pip install psutil --break-system-packages
+sudo pip3 install adafruit-circuitpython-ssd1306 --break-system-packages
+```
+
 ## Features
 List the ready features here:
 - Handles the basic **diy/system/who** function
