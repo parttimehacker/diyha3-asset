@@ -29,19 +29,23 @@ from threading import Thread
 from time import sleep
 import psutil
 from gpiozero import CPUTemperature
-import digitalio
-import board
-from PIL import Image, ImageDraw, ImageFont
-from adafruit_rgb_display import st7789
-import busio
-import adafruit_ssd1306
+import logging
+import logging.config
+import RPi.GPIO as GPIO
+from pkg_classes.st7789hal import ST7789HAL
+from pkg_classes.ssd1306hal import SSD1306HAL
+
 
 class StatusModel:
     """ Collect CPU and OS metrics. Publish and log the information every 15 minutes. """
 
-    def __init__(self, client, django, oled):
+    def __init__(self, logging_file, django, oled):
         ''' Setup MQTT topics and initialize data elements '''
-        self.client = client
+        logging.config.fileConfig(fname=logging_file, disable_existing_loggers=False)
+        # Get the logger specified in the file
+        self.logger = logging.getLogger(__name__)
+        self.client = None
+        self.waiting_for_client = True
         self.django = django
         self.host = socket.gethostname()
         self.cpu_topic = "diy/" + self.host + "/cpu"
@@ -53,88 +57,33 @@ class StatusModel:
         self.cpu_accumulator = 0.0
         self.celsius_accumulator = 0.0
         self.disk_free_accumulator = 0.0
-        self.iterations = 0.0
-        self.who_state = True
+        self.computations = 0.0
+        self.display_mode = 0
         self.oled_display = oled
-        self.oled_row = 3 # start on row zero after increment. Roll display messages
+        self.oled_server_info = True
         if self.oled_display == "st7789":
-            self.init_st7789_display()
+            self.disp = ST7789HAL(logging_file)
+            self.app_data = ["", "", "", ""]
         elif self.oled_display == "sd1306":
-            self.init_sd1306_display()
+            self.disp = SSD1306HAL(logging_file)
+            self.app_data = ["", ""]
+        else:
+            self.disp = "No Display"
 
-    def init_st7789_display(self, ):
-        # Configuration for CS and DC pins (these are FeatherWing defaults on M0/M4):
-        cs_pin = digitalio.DigitalInOut(board.CE0)
-        dc_pin = digitalio.DigitalInOut(board.D25)
-        reset_pin = None
-
-        # Config for display baudrate (default max is 24mhz):
-        BAUDRATE = 64000000
-
-        # Setup SPI bus using hardware SPI:
-        spi = board.SPI()
-
-        # Create the ST7789 display:
-        self.disp = st7789.ST7789(
-            spi,
-            cs=cs_pin,
-            dc=dc_pin,
-            rst=reset_pin,
-            baudrate=BAUDRATE,
-            width=135,
-            height=240,
-            x_offset=53,
-            y_offset=40,
-        )
-
-        # Create blank image for drawing.
-        # Make sure to create image with mode 'RGB' for full color.
-        self.height = self.disp.width  # we swap height/width to rotate it to landscape!
-        self.width = self.disp.height
-        self.image = Image.new("RGB", (self.width, self.height))
-        self.rotation = 270
-
-        # Get drawing object to draw on image.
-        self.draw = ImageDraw.Draw(self.image)
-
-        # Draw a black filled box to clear the image.
-        self.draw.rectangle((0, 0, self.width, self.height), outline=0, fill=(0, 0, 0))
-        self.disp.image(self.image, self.rotation)
-        # Draw some shapes.
-        # First define some constants to allow easy resizing of shapes.
-        padding = -2
-        top = padding
-        bottom = self.height - padding
-        # Move left to right keeping track of the current x position for drawing shapes.
-        x = 0
-
-        # Alternatively load a TTF font.  Make sure the .ttf font file is in the
-        # same directory as the python script!
-        # Some other nice fonts to try: http://www.dafont.com/bitmap.php
-        self.font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 24)
-
-        # Turn on the backlight
-        backlight = digitalio.DigitalInOut(board.D22)
-        backlight.switch_to_output()
-        backlight.value = True
-
-    def init_sd1306_display(self,):
-        # Create the I2C interface.
-        i2c1 = busio.I2C(board.SCL, board.SDA)
-        self.disp = adafruit_ssd1306.SSD1306_I2C(128, 32, i2c1)
-
-        # Clear display.
-        self.disp.fill(0)
-        self.disp.show()
-
-        self.image = Image.new("1", (self.disp.width, self.disp.height))
-        self.draw = ImageDraw.Draw(self.image)
-        self.draw.rectangle((0, 0, self.disp.width, self.disp.height), outline=0, fill=0)
-        self.font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14)
+    def set_client(self, client):
+        """ Define the client and prepare for publishing
+        """
+        self.logger.info("Client initialized")
+        self.client = client
+        self.waiting_for_client = False
+        self.logger.info("Class ready")
 
     def get_server_name(self, ):
         ''' return local host name'''
         return self.host
+
+    def set_application_text(self, text="Application Name", row=0):
+        self.disp.display_text(text, row)
 
     def collect_data(self, ):
         ''' collect one sample of data '''
@@ -144,15 +93,18 @@ class StatusModel:
         disk = psutil.disk_usage('/')
         # Divide from Bytes -> KB -> MB -> GB
         self.disk_free_accumulator += round(disk.free / 1024.0 / 1024.0 / 1024.0, 1)
-        self.iterations += 1.0
+        self.computations += 1.0
 
     def publish_averages(self, ):
         ''' publish cpu temperature and free disk to MQTT '''
+        if self.waiting_for_client:
+            self.logger.error("Client not initialized")
+            return
         dict = {"name": self.host}
-        if self.iterations > 0:
-            cpu = self.cpu_accumulator / self.iterations
-            celsius = self.celsius_accumulator / self.iterations
-            free = self.disk_free_accumulator / self.iterations
+        if self.computations > 0:
+            cpu = self.cpu_accumulator / self.computations
+            celsius = self.celsius_accumulator / self.computations
+            free = self.disk_free_accumulator / self.computations
             info = "{0:.1f}".format(cpu)
             self.client.publish(self.cpu_topic, str(info), 0, True)
             dict["cpu_usage"] = info
@@ -169,10 +121,13 @@ class StatusModel:
             self.cpu_accumulator = 0.0
             self.celsius_accumulator = 0.0
             self.disk_free_accumulator = 0.0
-            self.iterations = 0.0
+            self.computations = 0.0
 
     def publish_os_version(self, ):
         ''' get the current os version and make available to observers '''
+        if self.waiting_for_client:
+            self.logger.error("Client not initialized")
+            return
         cmd = subprocess.Popen('cat /etc/os-release', shell=True, stdout=subprocess.PIPE)
         for line in cmd.stdout:
             if b'=' in line:
@@ -186,6 +141,9 @@ class StatusModel:
 
     def publish_pi_version(self, ):
         ''' get the current pi version and make available to observers '''
+        if self.waiting_for_client:
+            self.logger.error("Client not initialized")
+            return
         cmd = subprocess.Popen('cat /proc/device-tree/model', shell=True, stdout=subprocess.PIPE)
         for line in cmd.stdout:
             key, value = line.split(b' Pi ')
@@ -196,6 +154,9 @@ class StatusModel:
 
     def publish_ip_address(self, ):
         ''' get the current ip address and make available to observers '''
+        if self.waiting_for_client:
+            self.logger.error("Client not initialized")
+            return
         self.host = socket.gethostname()
         ip = subprocess.check_output(["hostname", "-I"])
         # print(ip)
@@ -208,8 +169,20 @@ class StatusModel:
         # self.logger.info( self.host )
         # self.logger.info( self.ip_address )
 
+    # Interrupt handler function
+    def button_interrupt(self, channel):
+        self.toggle_who_status()
+        print("Button pressed!")
+
     def start(self):
         """ Start the monitoring thread """
+        if self.oled_display == "st7789":
+            # Set up GPIO pin for interrupt
+            BUTTON_PIN = 23
+            GPIO.setmode(GPIO.BCM)
+            GPIO.setup(BUTTON_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+            # Add interrupt event detection
+            GPIO.add_event_detect(BUTTON_PIN, GPIO.FALLING, callback=self.button_interrupt, bouncetime=300)
         self.publish_os_version()
         self.publish_pi_version()
         self.publish_ip_address()
@@ -224,56 +197,76 @@ class StatusModel:
         led_thread.daemon = True
         led_thread.start()
 
+
     def collect_metrics(self):
         """ sleep and then collect data, averaging every 15 minutes """
         while True:
+
             if self.inactive:
                 return
-            sleep(30)
+
+            #  give sensors time to take measurements that are unique to each device
+            sleep(10)
             self.collect_data()
-            if self.iterations >= 2.0:
 
-                celsius = self.celsius_accumulator / self.iterations
-                cpu = self.cpu_accumulator / self.iterations
+            # compute for display celsius and cpu utilization
+            celsius = self.celsius_accumulator / self.computations
+            cpu = self.cpu_accumulator / self.computations
 
+            # average collected CPU data
+            if self.computations >= 6:
                 self.publish_averages()
 
-                if self.who_state and self.oled_display == "st7789":
-                    self.draw.rectangle((0, 0, self.width, self.height), outline=0, fill=(0, 0, 0))
-                    self.disp.image(self.image, self.rotation)
-                    self.oled_row += 1
-                    if self.oled_row > 3:
-                        self.oled_row = 0
-                    self.draw.text((0, self.oled_row * 30), self.host, font=self.font, fill="#FFFF00")
-                    self.oled_row += 1
-                    if self.oled_row > 3:
-                        self.oled_row = 0
-                    self.draw.text((0, self.oled_row * 30), self.ip_address, font=self.font, fill="#FFFFFF")
-                    info = "CPU: {0:.1f}%  ".format(cpu) + "{0:.1f}C".format(celsius)
-                    self.oled_row += 1
-                    if self.oled_row > 3:
-                        self.oled_row = 0
-                    self.draw.text((0, self.oled_row * 30), info, font=self.font, fill="#FFFFFF")
-                    info = self.piVersion
-                    self.oled_row += 1
-                    if self.oled_row > 3:
-                        self.oled_row = 0
-                    self.draw.text((0, self.oled_row * 30), info, font=self.font, fill="#FFFFFF")
-                    self.disp.image(self.image, self.rotation)
-                    self.oled_row += 1
-                    if self.oled_row > 3:
-                        self.oled_row = 0
+            # if the server does not have an OLED display then all done
+            if self.oled_display == "No Display":
+                return
 
-                elif self.who_state and self.oled_display == "sd1306":
-                    self.draw.rectangle((0, 0, self.disp.width, self.disp.height), outline=0, fill=0)
-                    self.draw.text((0, -1), self.host, font=self.font, fill=255)
-                    self.draw.text((0, 16), self.ip_address, font=self.font, fill=255)
-                    self.disp.image(self.image)
-                    self.disp.show()
+            #  display server and CPU status information
+            if self.display_mode == 0:
+                if self.oled_display == "st7789":
+                    self.disp.display_text(0, self.host, fill="#FFFF00")
+                    self.disp.display_text(1, self.ip_address)
+                    info = "CPU: {0:.1f}%  ".format(cpu) + "{0:.1f}C".format(celsius)
+                    self.disp.display_text(2, info)
+                    self.disp.display_text(3, self.piVersion)
+                else:
+                    self.disp.display_text(0, self.host)
+                    self.disp.display_text(1, self.ip_address)
+                self.disp.update_display()
+                self.display_mode = 1
+
+            # display application specific information passed by MQTT topics
+            elif self.display_mode == 1:
+                if self.oled_display == "st7789":
+                    self.disp.display_text(0, self.app_data[0], fill="#FFFF00")
+                    self.disp.display_text(1, self.app_data[1])
+                    self.disp.display_text(2, self.app_data[2])
+                    self.disp.display_text(3, self.app_data[3])
+                else:
+                    self.disp.display_text(0, self.app_data[0], fill="#FFFF00")
+                    self.disp.display_text(1, self.app_data[1])
+                self.disp.update_display()
+                self.display_mode = 2
+
+            else:
+                self.disp.clear_display()
+                self.display_mode = 0
+
+    def set_app_data(self, text="", row=0):
+        if self.oled_display == "st7789":
+            if row >= 0 and row <= 3:
+                self.app_data[row] = text
+        elif self.oled_display == "sd1306":
+            if row >= 0 and row <= 1:
+                self.app_data[row] = text
 
     def set_who_status(self, state):
         self.who_state = state
+        print("who_state=", self.who_state)
 
+    def toggle_who_status(self, ):
+        self.who_state = not self.who_state
+        print("who_state=", self.who_state)
 
     def stop(self, ):
         """ Turn power off to the GPIO pin. """

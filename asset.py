@@ -52,6 +52,8 @@ CONFIG = ConfigModel(LOGGING_FILE)
 DJANGO = DjangoModel(LOGGING_FILE)
 DJANGO.set_django_urls(CONFIG.get_django_api_url())
 
+STATUS = StatusModel( LOGGING_FILE, DJANGO, CONFIG.get_oled_status())
+
 # Location is used to create the switch topics
 
 TOPIC = TopicModel()  # Location MQTT topic
@@ -135,12 +137,16 @@ if __name__ == '__main__':
     time.sleep(2) # let MQTT stuff initialize
 
     # initialize status monitoring
-   
-    STATUS = StatusModel(CLIENT, DJANGO, CONFIG.get_oled_status())
+
     WHO.set_client(CLIENT)
     
     time.sleep(2.0)
 
+    STATUS.set_client(CLIENT)
+    STATUS.set_app_data(text="Environment", row=0)
+    STATUS.set_app_data(text="BME680 Sensor", row=1)
+    STATUS.set_app_data(text="VEML7700 Sensor", row=2)
+    STATUS.set_app_data(text="T: H: G:", row=3)
     STATUS.start()
 
     # Loop forever waiting for motion
