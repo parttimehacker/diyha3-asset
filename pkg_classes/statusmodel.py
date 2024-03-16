@@ -64,6 +64,12 @@ class StatusModel:
         if self.oled_display == "st7789":
             self.disp = ST7789HAL(logging_file)
             self.app_data = ["", "", "", ""]
+            self.button_a_topic = "diy/" + self.host + "/buttona"
+            self.button_a_interrupts = 0
+            self.button_a_interrupt_toggle = "OFF"
+            self.button_b_topic = "diy/" + self.host + "/buttonb"
+            self.button_b_interrupts = 0
+            self.button_b_interrupt_toggle = "OFF"
         elif self.oled_display == "sd1306":
             self.disp = SSD1306HAL(logging_file)
             self.app_data = ["", ""]
@@ -170,19 +176,30 @@ class StatusModel:
         # self.logger.info( self.ip_address )
 
     # Interrupt handler function
-    def button_interrupt(self, channel):
-        self.toggle_who_status()
-        print("Button pressed!")
+    def button_a_interrupt(self, channel):
+        # self.toggle_who_status()
+        print("Button pressed - A")
+        print(channel)
+        self.button_a_interrupts += 1
+
+    def button_b_interrupt(self, channel):
+        # self.toggle_who_status()
+        print("Button pressed - B")
+        print(channel)
+        self.button_b_interrupts += 1
 
     def start(self):
         """ Start the monitoring thread """
         if self.oled_display == "st7789":
             # Set up GPIO pin for interrupt
-            BUTTON_PIN = 23
+            BUTTON_A_PIN = 23
             GPIO.setmode(GPIO.BCM)
-            GPIO.setup(BUTTON_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+            GPIO.setup(BUTTON_A_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+            GPIO.add_event_detect(BUTTON_A_PIN, GPIO.FALLING, callback=self.button_a_interrupt, bouncetime=300)
+            BUTTON_B_PIN = 24
+            GPIO.setup(BUTTON_B_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)
             # Add interrupt event detection
-            GPIO.add_event_detect(BUTTON_PIN, GPIO.FALLING, callback=self.button_interrupt, bouncetime=300)
+            GPIO.add_event_detect(BUTTON_B_PIN, GPIO.FALLING, callback=self.button_b_interrupt, bouncetime=300)
         self.publish_os_version()
         self.publish_pi_version()
         self.publish_ip_address()
@@ -216,6 +233,23 @@ class StatusModel:
             # average collected CPU data
             if self.computations >= 6:
                 self.publish_averages()
+
+            if self.oled_display == "st7789":
+                if self.button_a_interrupts > 0:
+                    self.button_a_interrupts = 0
+                    if self.button_a_interrupt_toggle == "ON":
+                        self.button_a_interrupt_toggle = "OFF"
+                    else:
+                        self.button_a_interrupt_toggle = "ON"
+                    self.client.publish(self.button_a_topic, self.button_a_interrupt_toggle, 0, True)
+
+                if self.button_b_interrupts > 0:
+                    self.button_b_interrupts = 0
+                    if self.button_b_interrupt_toggle == "ON":
+                        self.button_b_interrupt_toggle = "OFF"
+                    else:
+                        self.button_b_interrupt_toggle = "ON"
+                    self.client.publish(self.button_b_topic, self.button_b_interrupt_toggle, 0, True)
 
             # if the server does not have an OLED display then all done
             if self.oled_display == "No Display":

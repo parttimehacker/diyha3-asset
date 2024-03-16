@@ -143,10 +143,10 @@ if __name__ == '__main__':
     time.sleep(2.0)
 
     STATUS.set_client(CLIENT)
-    STATUS.set_app_data(text="Environment", row=0)
-    STATUS.set_app_data(text="BME680 Sensor", row=1)
-    STATUS.set_app_data(text="VEML7700 Sensor", row=2)
-    STATUS.set_app_data(text="T: H: G:", row=3)
+    STATUS.set_app_data(text="Security", row=0)
+    STATUS.set_app_data(text="12 Volt Siren", row=1)
+    STATUS.set_app_data(text="Active: Flashing Red LED", row=2)
+    STATUS.set_app_data(text="Topics: /fire /panic", row=3)
     STATUS.start()
 
     # Loop forever waiting for motion

@@ -119,7 +119,7 @@ class ST7789HAL:
         self.disp.image(self.image, self.rotation)
 
     def display_text(self, row=0, text="", font="Default", fill="#FFFFFF"):
-        print(row, text, font, fill)
+        # print(row, text, font, fill)
         self.row_text[row] = text
         if font == "Default":
             self.row_font[row] = self.font
