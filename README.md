@@ -25,7 +25,7 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 <!-- * [License](#license) -->
 ## General Information
 - *Provide general information about your project here.*
-  - This is one of several Python processes used in my home automation system (**DIYHA**). I've used OOP, MVC, and MTV concepts in my DIYHA system. 
+  - This is one of several Python processes used in my home automation system (**DIYHA**). I've used OOP, MVC, and MTV concepts in my DIYHA system.
 - *What problem does it (intend to) solve?*
   - I wanted to isolate the server information and status into a single process. The main python application subscribes to a **diy/system/who** topic and responds by turning on or off status updates.
 - *What is the purpose of your project?*
@@ -42,6 +42,26 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 - adafruit-circuitpython-rgb-display
 - python3-pil
 
+## Features
+List the ready features here:
+- Handles the basic **diy/system/who** function
+- Reports on status and diagnostic information for the host raspberry pi server.
+- Code passes pylint with a score of 10.0
+## Screenshots
+Not applicable.
+<!-- ![Example screenshot](./diyhadiagram.png)-->
+<!-- If you have screenshots you'd like to share, include them here. -->
+## Architecture
+![Example screenshot](./diyhadiagram.png)
+<!-- If you have screenshots you'd like to share, include them here. -->
+## Setup
+Clone the repository, followed by installation of the dependencies. The last step is to decide on automation.
+- git clone the repository 
+```
+git clone https://github.com/parttimehacker/diyha3-asset.git
+cd diyha3-asset
+```
+- install dependencies
 * Prior to Raspian 12
 ```
 sudo pip install Adafruit-Blinka 
@@ -62,34 +82,11 @@ sudo apt-get install python3-pil --break-system-packages
 sudo pip install psutil --break-system-packages
 sudo pip3 install adafruit-circuitpython-ssd1306 --break-system-packages
 ```
-
-## Features
-List the ready features here:
-- Handles the basic **diy/system/who** function
-- Reports on status and diagnostic information for the host raspberry pi server.
-- Code passes pylint with a score of 10.0
-## Screenshots
-Not applicable.
-<!-- ![Example screenshot](./diyhadiagram.png)-->
-<!-- If you have screenshots you'd like to share, include them here. -->
-## Architecture
-![Example screenshot](./diyhadiagram.png)
-<!-- If you have screenshots you'd like to share, include them here. -->
-## Setup
-What are the project requirements/dependencies? Where are they listed? A requirements.txt or a Pipfile.lock file perhaps? Where is it located?
-- git clone the repository 
-```
-git clone https://github.com/parttimehacker/diyha-asset.git
-cd diyha-asset
-```
+<!--
 <div align="left">
     <img src="assettree.png" width="200px"</img> 
 </div>
-
-- install dependencies
-```
-sudo pip3 install -r requirements.txt
-```
+-->
 ## Usage
 You need to decide whether you want to manually run the application or have it started as part of the boot process. I recommend making a **Raspbian OS systemd service**, so the application starts when rebooted or controled by **systemctl** commands. The **systemd_script.sh** creates a admin directory in **/usr/local directory**. The application files are then copied to this new directory. The application will also require a log file in **/var/log directory** named asset.log.
 ### Manual or Command Prompt
