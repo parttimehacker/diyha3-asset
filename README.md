@@ -95,13 +95,13 @@ You need to decide whether you want to manually run the application or have it s
 ### Manual or Command Prompt
 To manually run the application enter the following command (sudo may be required on your system)
 ```
-sudo python3 asset.py --m MQTTBROKERSERVER --ll LOCATIONTOPIC -w DJANGOWEBSERVER -d DISPLAYDEVICE -a HOSTAPPLICATION
+sudo python3 asset.py --m MQTTBROKER --ll LOCATIONTOPIC -w WEBSERVER -d DISPLAY -a APPLICATION
 ```
-- MQTTBROKERSERVER is the host name or IP address of MQTT broker. I use the Open Source Mosquitto broker and bridge.
+- MQTTBROKER is the host name or IP address of MQTT broker. I use the Open Source Mosquitto broker and bridge.
 - LOCATIONTOPIC is the MQTT topic name for the location of the server. Usually diy followed by area then the room - diy/upper/study
-- DJANGOWEBSERVER is the host name or IP address of RESTful API web server. I use django to host my local DIYHAS web site.
-- DISPLAYDEVICE is the display type or NA. This version support ssd1306 and st7789 devices
-- HOSTAPPLICATION is the primary application running on this server. If a display is available it will share data from the HOSTAPPLICAION's published topics.
+- WEBSERVER is the host name or IP address of RESTful API web server. I use django to host my local DIYHAS web site.
+- DISPLAY is the display type or NA. This version support ssd1306 and st7789 devices
+- APPLICATION is the primary application running on this server. If a display is available it will share data from the HOSTAPPLICAION's published topics.
 ### Raspbian systemd Service
 First edit the **asset systemd service** and replace the MQTT broker, room values and django web server with their host names or IP addresse. A systemd install script will move files and enable the applicaiton via **systemctl** commands.
 - Run the script and provide the application name **asset** to setup systemd (the script uses a file name argument to create the service). 
