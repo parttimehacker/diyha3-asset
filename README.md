@@ -24,13 +24,13 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 * [Contact](#contact)
 <!-- * [License](#license) -->
 ## General Information
-- * *Provide general information about your project here.* *
+- *Provide general information about your project here.*
   - This is one of several Python processes used in my home automation system (**DIYHA**). I've used OOP, MVC, and MTV concepts in my DIYHA system. 
-- What problem does it (intend to) solve?
+- *What problem does it (intend to) solve?*
   - I wanted to isolate the server information and status into a single process. The main python application subscribes to a **diy/system/who** topic and responds by turning on or off status updates.
-- What is the purpose of your project?
+- *What is the purpose of your project?*
   - My home automation system contains environment sensors, motion sensors, LED clocks, light switches, emergency sirens, a django web server, interfaces to Adafruit.io and a mosquitto MQTT broker.
-- Why did you undertake it?
+- *Why did you undertake it?*
   - This was a fun project to learn about python, Raspberry Pi, Arduino processors, hardware and more.
 <!-- You don't have to answer all the questions - just the ones relevant to your project. -->
 ## Technologies Used
