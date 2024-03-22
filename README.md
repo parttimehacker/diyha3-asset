@@ -24,7 +24,7 @@ This is my latest **Raspberry Pi** project that implements an administration ser
 * [Contact](#contact)
 <!-- * [License](#license) -->
 ## General Information
-- Provide general information about your project here.
+- * *Provide general information about your project here.* *
   - This is one of several Python processes used in my home automation system (**DIYHA**). I've used OOP, MVC, and MTV concepts in my DIYHA system. 
 - What problem does it (intend to) solve?
   - I wanted to isolate the server information and status into a single process. The main python application subscribes to a **diy/system/who** topic and responds by turning on or off status updates.
