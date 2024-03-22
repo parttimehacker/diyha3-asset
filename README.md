@@ -52,17 +52,20 @@ Not applicable.
 <!-- ![Example screenshot](./diyhadiagram.png)-->
 <!-- If you have screenshots you'd like to share, include them here. -->
 ## Architecture
+This is a application that collects data about the host and potenitally presents information on some type of I2C or SPI bus display device. It posts topic data to an MQTT broker and to a web server. It also uses threads to run time-based, standalone processes.
+<!-- 
 ![Example screenshot](./diyhadiagram.png)
 <!-- If you have screenshots you'd like to share, include them here. -->
 ## Setup
 Clone the repository, followed by installation of the dependencies. The last step is to decide on automation.
-- git clone the repository 
+### Clone the repository 
 ```
 git clone https://github.com/parttimehacker/diyha3-asset.git
 cd diyha3-asset
 ```
-- install dependencies
-* Prior to Raspian 12
+### Install dependencies
+Note: The Raspberry Pi operating team made a change on pip installations prior to version 12 of Raspian.
+- Prior to Raspian 12
 ```
 sudo pip install Adafruit-Blinka 
 sudo pip install adafruit-circuitpython-rgb-display
@@ -72,7 +75,7 @@ sudo apt-get install python3-pil
 sudo pip install psutil
 sudo pip3 install adafruit-circuitpython-ssd1306
 ```
-* Raspian 12 and later
+- Raspian 12 and later
 ```
 sudo pip install Adafruit-Blinka --break-system-packages
 sudo pip install adafruit-circuitpython-rgb-display --break-system-packages
@@ -92,11 +95,13 @@ You need to decide whether you want to manually run the application or have it s
 ### Manual or Command Prompt
 To manually run the application enter the following command (sudo may be required on your system)
 ```
-sudo python3 asset.py --mq MQTTBROKERSERVER --lt LOCATIONTOPIC -ws DJANGOWEBSERVER
+sudo python3 asset.py --m MQTTBROKERSERVER --ll LOCATIONTOPIC -w DJANGOWEBSERVER -d DISPLAYDEVICE -a HOSTAPPLICATION
 ```
 - MQTTBROKERSERVER is the host name or IP address of MQTT broker. I use the Open Source Mosquitto broker and bridge.
-- LOCATIONTOPIC is the MQTT topic name for the location of the server. 
-- DJANGOWEBSERVERis the host name or IP address of RESTful API web server. I use django to host my local DIYHAS web site.
+- LOCATIONTOPIC is the MQTT topic name for the location of the server. Usually diy followed by area then the room - diy/upper/study
+- DJANGOWEBSERVER is the host name or IP address of RESTful API web server. I use django to host my local DIYHAS web site.
+- DISPLAYDEVICE is the display type or NA. This version support ssd1306 and st7789 devices
+- HOSTAPPLICATION is the primary application running on this server. If a display is available it will share data from the HOSTAPPLICAION's published topics.
 ### Raspbian systemd Service
 First edit the **asset systemd service** and replace the MQTT broker, room values and django web server with their host names or IP addresse. A systemd install script will move files and enable the applicaiton via **systemctl** commands.
 - Run the script and provide the application name **asset** to setup systemd (the script uses a file name argument to create the service). 
