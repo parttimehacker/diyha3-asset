@@ -28,18 +28,22 @@
 import logging.config
 import time
 import paho.mqtt.client as mqtt
+import os
+import math
 
+import pkg_classes.diyhamodel
 from pkg_classes.testmodel import TestModel
 from pkg_classes.topicmodel import TopicModel
 from pkg_classes.whoview import WhoView
 from pkg_classes.configmodel import ConfigModel
 from pkg_classes.statusmodel import StatusModel
 from pkg_classes.djangomodel import DjangoModel
+from pkg_classes.diyhamodel import DiyhaModel
 
 # Start logging and enable imported classes to log appropriately.
 
 LOGGING_FILE = '/usr/local/asset/logging.ini'
-logging.config.fileConfig( fname=LOGGING_FILE, disable_existing_loggers=False )
+logging.config.fileConfig(fname=LOGGING_FILE, disable_existing_loggers=False)
 LOGGER = logging.getLogger(__name__)
 LOGGER.info('Application started')
 
@@ -47,12 +51,16 @@ LOGGER.info('Application started')
 
 CONFIG = ConfigModel(LOGGING_FILE)
 
+DIYHA = DiyhaModel(LOGGING_FILE)
+app_name = os.path.basename(__file__)
+DIYHA.add_application(app_name)
+
 # setup web server updates
 
 DJANGO = DjangoModel(LOGGING_FILE)
 DJANGO.set_django_urls(CONFIG.get_django_api_url())
 
-STATUS = StatusModel( LOGGING_FILE, DJANGO, CONFIG.get_oled_status())
+STATUS = StatusModel(LOGGING_FILE, DJANGO, CONFIG.get_display_name())
 
 # Location is used to create the switch topics
 
@@ -67,6 +75,7 @@ WHO = WhoView(LOGGING_FILE, DJANGO)
 
 TEST = TestModel(LOGGING_FILE)
 
+
 # Process MQTT messages using a dispatch table algorithm.
 
 def system_message(client, msg):
@@ -78,10 +87,10 @@ def system_message(client, msg):
     elif msg.topic == 'diy/system/who':
         if msg.payload == b'ON':
             WHO.turn_on()
-            STATUS.set_who_status(True)
+           # STATUS.set_who_status("ON")
         else:
             WHO.turn_off()
-            STATUS.set_who_status(False)
+            # STATUS.set_who_status("OFF")
 
 
 #  A dictionary dispatch table is used to parse and execute MQTT messages.
@@ -97,7 +106,36 @@ TOPIC_DISPATCH_DICTIONARY = {
 def on_message(client, userdata, msg):
     """ dispatch to the appropriate MQTT topic handler """
     # pylint: disable=unused-argument
-    TOPIC_DISPATCH_DICTIONARY[msg.topic]["method"](client, msg)
+    # print(msg.topic)
+    if CONFIG.get_display_name() != "NA":
+        rows = 0
+        if CONFIG.get_display_name() == "st7789":
+            rows = 2
+        if CONFIG.get_application_name() == pkg_classes.diyhamodel.SENSOR_ID:
+            if msg.topic == CONFIG.get_temperature_topic():
+                DIYHA.temperature = float(str(msg.payload, encoding='utf-8'))
+                text_msg = f"T: {DIYHA.temperature}F H: {DIYHA.humidity}%"
+                STATUS.set_app_data(text=text_msg, row=rows)
+            elif msg.topic == CONFIG.get_humidity_topic():
+                DIYHA.humidity = float(str(msg.payload, encoding='utf-8'))
+                # text_msg = str('T: {:2.1}F H: {:2.1%}'.format(DIYHA.temperature, DIYHA.humidity))
+                # sprintf("T: %.1fF H: %.1f",DIYHA.temperature,DIYHA.humidity)
+                text_msg = f"T: {DIYHA.temperature}F H: {DIYHA.humidity}%"
+                STATUS.set_app_data(text=text_msg, row=rows)
+            elif msg.topic == CONFIG.get_gas_topic():
+                DIYHA.gas = float(str(msg.payload, encoding='utf-8'))
+                if CONFIG.get_display_name() == "st7789":
+                    text_msg = f"G: {DIYHA.gas}o L: {DIYHA.lux}x"
+                    STATUS.set_app_data(text=text_msg, row=rows + 1)
+            elif msg.topic == CONFIG.get_lux_topic():
+                DIYHA.lux = float(str(msg.payload, encoding='utf-8'))
+                if CONFIG.get_display_name() == "st7789":
+                    text_msg = f"G: {DIYHA.gas}o L: {DIYHA.lux}x"
+                    STATUS.set_app_data(text=text_msg, row=rows + 1)
+            else:
+                TOPIC_DISPATCH_DICTIONARY[msg.topic]["method"](client, msg)
+    else:
+        TOPIC_DISPATCH_DICTIONARY[msg.topic]["method"](client, msg)
 
 
 def on_connect(client, userdata, flags, rc_msg):
@@ -134,19 +172,34 @@ if __name__ == '__main__':
     CLIENT.connect(CONFIG.get_broker(), 1883, 60)
     CLIENT.loop_start()
 
-    time.sleep(2) # let MQTT stuff initialize
+    time.sleep(2)  # let MQTT stuff initialize
 
     # initialize status monitoring
 
     WHO.set_client(CLIENT)
-    
+
+    CLIENT.subscribe(STATUS.get_host_app_topic(), 1)
+
     time.sleep(2.0)
 
     STATUS.set_client(CLIENT)
-    STATUS.set_app_data(text="Security", row=0)
-    STATUS.set_app_data(text="12 Volt Siren", row=1)
-    STATUS.set_app_data(text="Active: Flashing Red LED", row=2)
-    STATUS.set_app_data(text="Topics: /fire /panic", row=3)
+
+    if CONFIG.get_display_name() != "NA":
+        if CONFIG.get_application_name() == pkg_classes.diyhamodel.SENSOR_ID:
+            # subscribe to environment data
+            CLIENT.subscribe(CONFIG.get_temperature_topic(), 1)
+            CLIENT.subscribe(CONFIG.get_humidity_topic(), 1)
+            CLIENT.subscribe(CONFIG.get_gas_topic(), 1)
+            CLIENT.subscribe(CONFIG.get_lux_topic(), 1)
+            if CONFIG.get_display_name() == "st7789":
+                STATUS.set_app_data(text="ENVIRONMENT", row=0)
+                STATUS.set_app_data(text="BME680 / VEML7700", row=1)
+                STATUS.set_app_data(text="T: 77.7F   H: 77.7%", row=2)
+                STATUS.set_app_data(text="G: 7777.7o L: 777.7lx", row=3)
+            else:
+                STATUS.set_app_data(text="T: 77.7F   H: 77.7%", row=0)
+                STATUS.set_app_data(text="G: 7777.7o L: 777.7lx", row=1)
+
     STATUS.start()
 
     # Loop forever waiting for motion

@@ -39,7 +39,7 @@ from pkg_classes.ssd1306hal import SSD1306HAL
 class StatusModel:
     """ Collect CPU and OS metrics. Publish and log the information every 15 minutes. """
 
-    def __init__(self, logging_file, django, oled):
+    def __init__(self, logging_file, django, display):
         ''' Setup MQTT topics and initialize data elements '''
         logging.config.fileConfig(fname=logging_file, disable_existing_loggers=False)
         # Get the logger specified in the file
@@ -54,25 +54,27 @@ class StatusModel:
         self.os_version_topic = "diy/" + self.host + "/os"
         self.pi_version_topic = "diy/" + self.host + "/pi"
         self.ip_address_topic = "diy/" + self.host + "/ip"
+        self.host_app_topic = "diy/" + self.host + "/app"
         self.cpu_accumulator = 0.0
         self.celsius_accumulator = 0.0
         self.disk_free_accumulator = 0.0
         self.computations = 0.0
         self.display_mode = 0
-        self.oled_display = oled
-        self.oled_server_info = True
-        if self.oled_display == "st7789":
+        self.display_name = display
+        self.display_server_info = True
+        if self.display_name == "st7789":
             self.disp = ST7789HAL(logging_file)
             self.app_data = ["", "", "", ""]
             self.button_a_topic = "diy/" + self.host + "/buttona"
             self.button_a_interrupts = 0
             self.button_a_interrupt_toggle = "OFF"
+            self.who_state = "OFF"
             self.button_b_topic = "diy/" + self.host + "/buttonb"
             self.button_b_interrupts = 0
             self.button_b_interrupt_toggle = "OFF"
-        elif self.oled_display == "sd1306":
+        elif self.display_name == "sd1306":
             self.disp = SSD1306HAL(logging_file)
-            self.app_data = ["", ""]
+            self.app_data = ["", "", "", ""]
         else:
             self.disp = "No Display"
 
@@ -87,6 +89,10 @@ class StatusModel:
     def get_server_name(self, ):
         ''' return local host name'''
         return self.host
+
+    def get_host_app_topic(self, ):
+        ''' return local host app topic '''
+        return self.host_app_topic
 
     def set_application_text(self, text="Application Name", row=0):
         self.disp.display_text(text, row)
@@ -177,9 +183,8 @@ class StatusModel:
 
     # Interrupt handler function
     def button_a_interrupt(self, channel):
-        # self.toggle_who_status()
-        print("Button pressed - A")
-        print(channel)
+        # print("Button pressed - A")
+        # print(channel)
         self.button_a_interrupts += 1
 
     def button_b_interrupt(self, channel):
@@ -190,7 +195,7 @@ class StatusModel:
 
     def start(self):
         """ Start the monitoring thread """
-        if self.oled_display == "st7789":
+        if self.display_name == "st7789":
             # Set up GPIO pin for interrupt
             BUTTON_A_PIN = 23
             GPIO.setmode(GPIO.BCM)
@@ -234,14 +239,16 @@ class StatusModel:
             if self.computations >= 6:
                 self.publish_averages()
 
-            if self.oled_display == "st7789":
+            if self.display_name == "st7789":
                 if self.button_a_interrupts > 0:
                     self.button_a_interrupts = 0
+                    self.toggle_who_status()
                     if self.button_a_interrupt_toggle == "ON":
                         self.button_a_interrupt_toggle = "OFF"
                     else:
                         self.button_a_interrupt_toggle = "ON"
                     self.client.publish(self.button_a_topic, self.button_a_interrupt_toggle, 0, True)
+                    self.client.publish("diy/system/who", self.who_state, 0, True)
 
                 if self.button_b_interrupts > 0:
                     self.button_b_interrupts = 0
@@ -252,12 +259,12 @@ class StatusModel:
                     self.client.publish(self.button_b_topic, self.button_b_interrupt_toggle, 0, True)
 
             # if the server does not have an OLED display then all done
-            if self.oled_display == "No Display":
+            if self.display_name == "No Display":
                 return
 
             #  display server and CPU status information
             if self.display_mode == 0:
-                if self.oled_display == "st7789":
+                if self.display_name == "st7789":
                     self.disp.display_text(0, self.host, fill="#FFFF00")
                     self.disp.display_text(1, self.ip_address)
                     info = "CPU: {0:.1f}%  ".format(cpu) + "{0:.1f}C".format(celsius)
@@ -271,13 +278,13 @@ class StatusModel:
 
             # display application specific information passed by MQTT topics
             elif self.display_mode == 1:
-                if self.oled_display == "st7789":
-                    self.disp.display_text(0, self.app_data[0], fill="#FFFF00")
+                if self.display_name == "st7789":
+                    self.disp.display_text(0, self.app_data[0], fill="#00FF00")
                     self.disp.display_text(1, self.app_data[1])
                     self.disp.display_text(2, self.app_data[2])
                     self.disp.display_text(3, self.app_data[3])
                 else:
-                    self.disp.display_text(0, self.app_data[0], fill="#FFFF00")
+                    self.disp.display_text(0, self.app_data[0], fill="00FF00")
                     self.disp.display_text(1, self.app_data[1])
                 self.disp.update_display()
                 self.display_mode = 2
@@ -287,20 +294,31 @@ class StatusModel:
                 self.display_mode = 0
 
     def set_app_data(self, text="", row=0):
-        if self.oled_display == "st7789":
+        print(text,row)
+        if self.display_name == "st7789":
             if row >= 0 and row <= 3:
                 self.app_data[row] = text
-        elif self.oled_display == "sd1306":
+        elif self.display_name == "sd1306":
             if row >= 0 and row <= 1:
                 self.app_data[row] = text
 
     def set_who_status(self, state):
+        print("set_who_state: enter")
+        print("---state =", state)
+        print("---who_state =", self.who_state)
         self.who_state = state
-        print("who_state=", self.who_state)
+        print("set_who_state: exit")
+        print("---who_state =", self.who_state)
 
     def toggle_who_status(self, ):
-        self.who_state = not self.who_state
-        print("who_state=", self.who_state)
+        print("toggle_who_state: enter")
+        print("---who_state =", self.who_state)
+        if self.who_state == "OFF":
+            self.who_state = "ON"
+        else:
+            self.who_state = "OFF"
+        print("toggle_who_state: exit")
+        print("---who_state =", self.who_state)
 
     def stop(self, ):
         """ Turn power off to the GPIO pin. """
